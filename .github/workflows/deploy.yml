@@ -1,47 +1,87 @@
 name: Deploy to GitHub Pages
+# Defines the display name shown for this workflow in the GitHub Actions tab.
 
 on:
+  # Specifies the events that can start this workflow.
   push:
+    # Runs the workflow whenever commits are pushed.
     branches: [main]
-  workflow_dispatch:   # lets you run it manually from the Actions tab
+    # Limits automatic runs to pushes targeting the main branch.
+  workflow_dispatch:
+    # Allows the workflow to be started manually from the Actions tab.
 
 permissions:
+  # Grants only the access levels explicitly listed below.
   contents: read
+  # Allows the workflow to read repository files and the GitHub repository contents.
   pages: write
+  # Allows the workflow to publish the generated website to GitHub Pages.
   id-token: write
+  # Allows GitHub Pages deployment to authenticate using a short-lived OIDC token.
 
-# Only one deploy at a time; newer pushes cancel older queued runs.
 concurrency:
+  # Configures deployment concurrency so that only one Pages deployment runs at a time.
   group: pages
+  # Gives every deployment run in this workflow the shared concurrency group name "pages".
   cancel-in-progress: true
+  # Cancels an older queued or running deployment when a newer deployment is requested.
 
 jobs:
+  # Begins the collection of tasks that make up this workflow.
   build:
+    # Names this first job "build".
     runs-on: ubuntu-latest
+    # Runs the job on a fresh machine using the latest supported Ubuntu runner.
     steps:
+      # Begins the ordered list of commands and actions in the build job.
       - uses: actions/checkout@v4
+        # Downloads the repository code into the runner so subsequent steps can use it.
       - uses: actions/setup-node@v4
+        # Installs Node.js and configures npm in the runner environment.
         with:
+          # Begins the configuration options passed to the setup-node action.
           node-version: 20
+          # Installs Node.js major version 20 for building and testing the app.
           cache: npm
+          # Uses npm's dependency cache to speed up future workflow runs.
       - run: npm ci
+        # Performs a clean, reproducible installation of dependencies from package-lock.json.
       - run: npm run lint
+        # Runs the project's lint script to check source code for style or syntax problems.
       - run: npm test
+        # Runs the project's test script to verify that the app behaves as expected.
       - name: Build
+        # Gives this step the human-readable name "Build" in the Actions interface.
         run: npm run build
+        # Executes the npm build script to generate the deployable website files.
         env:
+          # Begins environment variables available only to the build command.
           BASE_PATH: /${{ github.event.repository.name }}/
+          # Sets the app's base URL to include the GitHub repository name.
           VITE_BUILD_SHA: ${{ github.sha }}
+          # Makes the exact commit SHA available to the build as a Vite environment variable.
       - uses: actions/upload-pages-artifact@v3
+        # Packages the build output into an artifact for GitHub Pages deployment.
         with:
+          # Begins the upload action's configuration options.
           path: dist
+          # Uploads the contents of the dist directory as the Pages artifact.
 
   deploy:
+    # Names this second job "deploy".
     needs: build
+    # Prevents deployment from starting until the build job completes successfully.
     runs-on: ubuntu-latest
+    # Runs the deployment job on a fresh Ubuntu runner.
     environment:
+      # Associates this deployment with a GitHub Environment named github-pages.
       name: github-pages
+      # Sets the environment name used by GitHub for deployment status and protection settings.
       url: ${{ steps.deployment.outputs.page_url }}
+      # Links the deployed website URL returned by the deployment step to the environment.
     steps:
+      # Begins the ordered list of steps in the deploy job.
       - id: deployment
+        # Assigns the ID "deployment" so the job can reference this step's outputs.
         uses: actions/deploy-pages@v4
+        # Publishes the uploaded build artifact to GitHub Pages.
