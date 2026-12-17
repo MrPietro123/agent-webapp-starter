@@ -1,0 +1,22 @@
+name: CI
+
+# Runs on every pull request and on pushes to any branch except main
+# (main is handled by deploy.yml, which runs the same checks before deploying).
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
